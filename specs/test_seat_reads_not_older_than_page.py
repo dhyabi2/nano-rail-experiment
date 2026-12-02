@@ -48,6 +48,14 @@ def stamps(txt):
     return updated, found
 
 
+def pause_only_update(txt, updated):
+    """2026-12-02: a header that is updated ONLY to add a payments-paused notice, and says so, does not claim the
+    reads below were re-run. The cloud session that added the pause (treasury2 reported swept, dhyabi2/jevim#1)
+    cannot reach rpc.nano.to or getunstuck.space to re-read them; the page says they are older instead."""
+    head = "\n".join(txt.splitlines()[:8])
+    return bool(updated) and ("PAYMENTS PAUSED (%s)" % updated) in head and "Only the pause line: reads below are older." in head
+
+
 class SeatReadsNotOlderThanPage(unittest.TestCase):
     def test_every_open_work_stamp_is_current(self):
         updated, found = stamps(read("published/bounties.txt"))
@@ -58,6 +66,8 @@ class SeatReadsNotOlderThanPage(unittest.TestCase):
             if k == "seat count" and closed:
                 # challenge #302: from the close the stamp is the close's own date, a fixed past event, not a read;
                 # holding it to the page date would forbid every later update of bounties.txt
+                continue
+            if pause_only_update(read("published/bounties.txt"), updated):
                 continue
             self.assertGreaterEqual(d, updated, "page updated %s but section 9's %s is %s: re-read it" % (updated, k, d))
 

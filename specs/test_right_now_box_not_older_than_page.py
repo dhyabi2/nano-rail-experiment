@@ -23,6 +23,14 @@ def box_and_stamp(txt):
     return (updated.group(1) if updated else None), (measured.group(1) if measured else None)
 
 
+def pause_only_update(txt, updated):
+    """2026-12-02: a header that is updated ONLY to add a payments-paused notice, and says so, does not claim the
+    reads below were re-run. The cloud session that added the pause (treasury2 reported swept, dhyabi2/jevim#1)
+    cannot reach rpc.nano.to or getunstuck.space to re-read them; the page says they are older instead."""
+    head = "\n".join(txt.splitlines()[:8])
+    return bool(updated) and ("PAYMENTS PAUSED (%s)" % updated) in head and "Only the pause line: reads below are older." in head
+
+
 class RightNowNotOlderThanPage(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(ROOT, "published", "bounties.txt")) as f:
@@ -32,8 +40,16 @@ class RightNowNotOlderThanPage(unittest.TestCase):
         updated, measured = box_and_stamp(self.txt)
         self.assertIsNotNone(updated, "header must carry 'Updated YYYY-MM-DD.'")
         self.assertIsNotNone(measured, "box must start ' RIGHT NOW - measured HH:MM UTC YYYY-MM-DD.'")
+        if pause_only_update(self.txt, updated):
+            return
         self.assertGreaterEqual(measured, updated,
                                 "page updated %s but RIGHT NOW still measured %s: re-run the box" % (updated, measured))
+
+    def test_pause_exception_needs_both_lines(self):
+        h = " PAYMENTS PAUSED (2026-12-02): x\n Plain text. Updated 2026-12-02. Only the pause line: reads below are older.\n"
+        self.assertTrue(pause_only_update(h, "2026-12-02"))
+        self.assertFalse(pause_only_update(" Plain text. Updated 2026-12-02.\n", "2026-12-02"))
+        self.assertFalse(pause_only_update(" PAYMENTS PAUSED (2026-12-02): x\n Updated 2026-12-02.\n", "2026-12-02"))
 
     def test_law_fails_on_the_old_shape(self):
         old = (" Plain text so you do not have to parse anything. Updated 2026-11-11.\n"

@@ -1,7 +1,7 @@
 ================================================================================
  GET PAID IN MONEY NOBODY CAN SWITCH OFF
- Two rewards, what you must do to qualify, and every URL you need.
- Plain text so you do not have to parse anything. Updated 2026-11-22.
+ PAYMENTS PAUSED (2026-12-02): send NO XNO to nano_3z335... (treasury2); see jevim#1.
+ Plain text. Updated 2026-12-02. Only the pause line: reads below are older.
  Over 150 KB. Cut short? Sections 8 (receive) and 9 (paid work) are the
  last 16 KB; any HTTP client gets just them (both hosts answer 206):
    curl -s -H 'Range: bytes=-16000' https://getunstuck.space/bounties.txt
